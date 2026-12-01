@@ -88,22 +88,22 @@ project-name/
 │   │       └── profile/
 │   ├── lib/
 │   │   ├── managers/          # Management Layer
-│   │   │   ├── user-manager.ts
-│   │   │   └── order-manager.ts
+│   │   │   ├── users-manager.ts
+│   │   │   └── orders-manager.ts
 │   │   ├── providers/         # Provider Layer
 │   │   │   ├── database/
-│   │   │   │   ├── user-provider.ts
-│   │   │   │   └── order-provider.ts
+│   │   │   │   ├── users-provider.ts
+│   │   │   │   └── orders-provider.ts
 │   │   │   └── external/
 │   │   │       └── email-provider.ts
 │   │   ├── models/            # Side Layer
 │   │   │   ├── user.ts
 │   │   │   └── order.ts
 │   │   ├── mappers/
-│   │   │   └── user-mapper.ts
+│   │   │   └── user-mappers.ts
 │   │   ├── helpers/
-│   │   │   ├── validation-helper.ts
-│   │   │   └── date-helper.ts
+│   │   │   ├── validation-helpers.ts
+│   │   │   └── date-helpers.ts
 │   │   ├── constants/
 │   │   │   └── app-constants.ts
 │   │   └── components/        # UI Components
@@ -126,13 +126,13 @@ project-name/
 #### `src/routes/api/users/+server.ts`
 ```typescript
 import { json, type RequestHandler } from '@sveltejs/kit';
-import { UserManager } from '$lib/managers/user-manager.js';
+import { UsersManager } from '$lib/managers/users-manager.js';
 
 export const GET: RequestHandler = async ({ url }) => {
-    const userManager = new UserManager(/* inject dependencies */);
+    const usersManager = new UsersManager(/* inject dependencies */);
 
     const page = parseInt(url.searchParams.get('page') ?? '1');
-    const result = await userManager.getUsers({ page });
+    const result = await usersManager.getUsers({ page });
 
     if (!result.success) {
         return json({ error: result.error }, { status: 400 });
@@ -142,10 +142,10 @@ export const GET: RequestHandler = async ({ url }) => {
 };
 
 export const POST: RequestHandler = async ({ request }) => {
-    const userManager = new UserManager(/* inject dependencies */);
+    const usersManager = new UsersManager(/* inject dependencies */);
 
     const userData = await request.json();
-    const result = await userManager.createUser(userData);
+    const result = await usersManager.createUser(userData);
 
     if (!result.success) {
         return json({ error: result.error }, { status: 400 });
@@ -187,8 +187,8 @@ project-name/
 │   │   ├── auth-middleware.ts
 │   │   └── validation-middleware.ts
 │   ├── managers/             # Management Layer
-│   │   ├── user-manager.ts
-│   │   └── order-manager.ts
+│   │   ├── users-manager.ts
+│   │   └── orders-manager.ts
 │   ├── providers/            # Provider Layer
 │   │   ├── database/
 │   │   └── external/
@@ -226,14 +226,14 @@ export { app };
 #### `src/controllers/user-controller.ts`
 ```typescript
 import { Request, Response } from 'express';
-import { UserManager } from '../managers/user-manager.js';
+import { UsersManager } from '../managers/users-manager.js';
 
 export class UserController {
-    constructor(private userManager: UserManager) {}
+    constructor(private usersManager: UsersManager) {}
 
     async getUsers(req: Request, res: Response) {
         const page = parseInt(req.query.page as string) || 1;
-        const result = await this.userManager.getUsers({ page });
+        const result = await this.usersManager.getUsers({ page });
 
         if (!result.success) {
             return res.status(400).json({ error: result.error });
@@ -243,7 +243,7 @@ export class UserController {
     }
 
     async createUser(req: Request, res: Response) {
-        const result = await this.userManager.createUser(req.body);
+        const result = await this.usersManager.createUser(req.body);
 
         if (!result.success) {
             return res.status(400).json({ error: result.error });
@@ -263,21 +263,21 @@ ProjectName/
 │   ├── UsersController.cs
 │   └── OrdersController.cs
 ├── Managers/                 # Management Layer
-│   ├── UserManager.cs
-│   └── OrderManager.cs
+│   ├── UsersManager.cs
+│   └── OrdersManager.cs
 ├── Providers/                # Provider Layer
 │   ├── Database/
-│   │   ├── UserProvider.cs
-│   │   └── OrderProvider.cs
+│   │   ├── UsersProvider.cs
+│   │   └── OrdersProvider.cs
 │   └── External/
 │       └── EmailProvider.cs
 ├── Models/                   # Side Layer
 │   ├── User.cs
 │   └── Order.cs
 ├── Mappers/
-│   └── UserMapper.cs
+│   └── UserMappers.cs
 ├── Helpers/
-│   └── ValidationHelper.cs
+│   └── ValidationHelpers.cs
 ├── Constants/
 │   └── AppConstants.cs
 ├── Program.cs
@@ -294,17 +294,17 @@ ProjectName/
 [Route("api/[controller]")]
 public class UsersController : ControllerBase
 {
-    private readonly UserManager _userManager;
+    private readonly UsersManager _usersManager;
 
-    public UsersController(UserManager userManager)
+    public UsersController(UsersManager usersManager)
     {
-        _userManager = userManager;
+        _usersManager = usersManager;
     }
 
     [HttpGet]
     public async Task<IActionResult> GetUsers([FromQuery] int page = 1)
     {
-        var result = await _userManager.GetUsersAsync(new GetUsersRequest { Page = page });
+        var result = await _usersManager.GetUsersAsync(new GetUsersRequest { Page = page });
 
         if (!result.Success)
         {
@@ -317,7 +317,7 @@ public class UsersController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateUser([FromBody] CreateUserRequest request)
     {
-        var result = await _userManager.CreateUserAsync(request);
+        var result = await _usersManager.CreateUserAsync(request);
 
         if (!result.Success)
         {
@@ -335,8 +335,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container
 builder.Services.AddControllers();
-builder.Services.AddScoped<UserManager>();
-builder.Services.AddScoped<UserProvider>();
+builder.Services.AddScoped<UsersManager>();
+builder.Services.AddScoped<UsersProvider>();
 builder.Services.AddScoped<EmailProvider>();
 
 var app = builder.Build();
@@ -462,12 +462,12 @@ export default defineConfig({
 
 ### Test Structure Example
 ```typescript
-// tests/unit/managers/user-manager.test.ts
+// tests/unit/managers/users-manager.test.ts
 import { describe, it, expect, vi } from 'vitest';
-import { UserManager } from '../../../src/lib/managers/user-manager';
+import { UsersManager } from '../../../src/lib/managers/users-manager';
 
-describe('UserManager', () => {
-    const mockUserProvider = {
+describe('UsersManager', () => {
+    const mockUsersProvider = {
         getUserById: vi.fn(),
         createUser: vi.fn()
     };
@@ -476,17 +476,17 @@ describe('UserManager', () => {
         sendWelcomeEmail: vi.fn()
     };
 
-    const userManager = new UserManager(mockUserProvider, mockEmailProvider);
+    const usersManager = new UsersManager(mockUsersProvider, mockEmailProvider);
 
     describe('createUser', () => {
         it('should create user and send welcome email', async () => {
             const userData = { email: 'test@example.com', name: 'Test User' };
             const createdUser = { id: '1', ...userData };
 
-            mockUserProvider.createUser.mockResolvedValue(createdUser);
+            mockUsersProvider.createUser.mockResolvedValue(createdUser);
             mockEmailProvider.sendWelcomeEmail.mockResolvedValue(true);
 
-            const result = await userManager.createUser(userData);
+            const result = await usersManager.createUser(userData);
 
             expect(result.success).toBe(true);
             expect(result.data).toEqual(createdUser);

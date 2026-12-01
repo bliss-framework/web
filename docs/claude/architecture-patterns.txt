@@ -44,10 +44,19 @@ SIDE LAYER:
 - constants/enums
 - NO: dependencies on layers
 
+PROVIDER OR HELPER (decided by the app's business, not by technology):
+- provider: the work IS the app's business; owns that domain + its rules
+- helper: generic plumbing; could be copied to another project unchanged
+- same fs/http/zip code can be either, depending on the app
+- music streaming app: UsersProvider, SongsProvider, FilesProvider (songs on disk); DirectoryHelpers.EnsureDirectory
+- scaffolding tool: TemplatesProvider, ArchivesProvider, FilesProvider (generated project files)
+- helpers in both: DirectoryHelpers, StringHelpers, NumberHelpers
+- NO: IOProvider (I/O is the top layer's name) -> name after what it works with
+
 === CRITICAL RULES ===
 
 RULE 1: No provider-to-provider
-✗ UserProvider calls OrderProvider
+✗ UsersProvider calls OrdersProvider
 ✓ Manager coordinates both
 
 RULE 2: Management only if adds value
@@ -81,18 +90,18 @@ src/
 ├── features/           # Domain-specific modules
 │   ├── users/
 │   │   ├── user-controller.ts
-│   │   ├── user-manager.ts
-│   │   ├── user-provider.ts
+│   │   ├── users-manager.ts
+│   │   ├── users-provider.ts
 │   │   ├── user-model.ts (if needed)
 │   │   └── user-routes.ts
 │   ├── orders/
 │   │   ├── order-controller.ts
-│   │   ├── order-manager.ts
-│   │   ├── order-provider.ts
+│   │   ├── orders-manager.ts
+│   │   ├── orders-provider.ts
 │   │   └── order-model.ts
 │   └── payments/
 │       ├── payment-controller.ts
-│       ├── payment-provider.ts
+│       ├── payments-provider.ts
 │       └── payment-types.ts
 ├── shared/            # Cross-feature utilities
 │   ├── authentication/
@@ -123,7 +132,7 @@ interface Result<T> {
 
 PROVIDER INTERFACE:
 ```
-interface UserProvider {
+interface UsersProvider {
     getUserById(id): Promise<User | null>;
     createUser(data): Promise<User>;
     updateUser(id, data): Promise<User>;
@@ -173,9 +182,9 @@ try {
 WHEN TO USE MANAGER:
 ```
 // ✓ GOOD - adds value (multiple providers)
-class UserManager {
+class UsersManager {
     async createUser(data): Result<User> {
-        const user = await userProvider.create(data);
+        const user = await usersProvider.create(data);
         await emailProvider.sendWelcome(user);
         await auditProvider.log(user);
         return { success: true, data: user };
@@ -183,16 +192,16 @@ class UserManager {
 }
 
 // ✗ BAD - no value (just wrapper)
-class UserManager {
+class UsersManager {
     async getUser(id): Result<User> {
-        return userProvider.getUserById(id);
+        return usersProvider.getUserById(id);
     }
 }
 
 // ✓ GOOD - IO calls provider directly
 class UserController {
     async getUser(req, res) {
-        const user = await userProvider.getUserById(req.id);
+        const user = await usersProvider.getUserById(req.id);
         res.json(user);
     }
 }
@@ -226,8 +235,8 @@ C# WEB API:
 Features/
 ├── Users/
 │   ├── UsersController.cs
-│   ├── UserManager.cs
-│   └── UserProvider.cs
+│   ├── UsersManager.cs
+│   └── UsersProvider.cs
 ├── Orders/
 └── Shared/
 

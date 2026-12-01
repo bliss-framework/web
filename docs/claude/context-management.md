@@ -252,8 +252,8 @@ Claude should always remember these critical points:
 
 ### Naming
 - **Functions**: camelCase (`getUserById`)
-- **Files**: kebab-case (`user-provider.ts`)
-- **Classes**: PascalCase (`UserManager`)
+- **Files**: kebab-case (`users-provider.ts`)
+- **Classes**: PascalCase (`UsersManager`)
 - **Database**: snake_case (`user_accounts`)
 
 ### Project Structure

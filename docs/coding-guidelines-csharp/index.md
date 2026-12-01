@@ -30,7 +30,7 @@ These Bliss principles apply unchanged:
 
 1. **[Be replaceable](../consistency-is-bliss.md#be-replaceable)** — your managers, your providers, your method signatures. A future maintainer should be able to read a manager cold and know what it orchestrates. Don't lean on cleverness only the original author understands.
 2. **[Ubiquitous Language](../learning-guidelines/basic-principles.md#domain-driven-development)** — `document`, `tenant`, `scope`, `category` mean the same thing in `public.get_document` (DB), `DocumentProvider.GetDocumentAsync`, `DocumentsManager`, the `/api/documents` endpoint, and `Documents.svelte`. The general rule — a database table is singular, a collection-shaped method/endpoint is plural — holds here: `DocumentsController`, `DocumentsManager.GetDocumentsAsync`, `DocumentProvider.GetDocumentAsync`.
-3. **[DRY](../learning-guidelines/basic-principles.md#dont-repeat-yourself)** — pagination lives in one `PagedResultsModel<T>`, the response envelope in one `ResponseModel<T>`, ensure-a-directory in one `DirectoryHelper`, the SMTP settings in one `SmtpOptions`. Not re-implemented per feature.
+3. **[DRY](../learning-guidelines/basic-principles.md#dont-repeat-yourself)** — pagination lives in one `PagedResultsModel<T>`, the response envelope in one `ResponseModel<T>`, ensure-a-directory in one `DirectoryHelpers`, the SMTP settings in one `SmtpOptions`. Not re-implemented per feature.
 4. **[Use only what you need](../learning-guidelines/basic-principles.md#use-only-what-you-need)** — no interface for a class with one implementation and no test double, no `Service` where a `static` helper does, no manager where the controller could call one provider. Add the abstraction when the second caller (or the mock) appears.
 5. **[Restrain yourself](../key-elements.md#restrain-yourself)** — one response envelope, one `UserContext` shape, one logging convention, one way of reading configuration. Pick once, apply everywhere.
 6. **Side layer purity** — `Models`, `Mappers`, and `Helpers` carry no dependency on controllers, on the DI container, or on `HttpContext`. They could be lifted into a class library tomorrow. `TwinPeaks.DocumentHub.Common` is exactly that library.
@@ -101,7 +101,7 @@ TwinPeaks.DocumentHub.Web/
 │   │       └── GetDocumentsQuery.cs
 │   ├── Tenants/
 │   │   ├── TenantsController.cs
-│   │   ├── TenantManager.cs
+│   │   ├── TenantsManager.cs
 │   │   ├── TenantProvider.cs
 │   │   └── Models/
 │   └── Users/
@@ -197,19 +197,19 @@ A controller action does four things and nothing else: build `ctx`, call one man
 public class DocumentsController : CommonController
 {
     private readonly ILogger<DocumentsController> logger;
-    private readonly IDocumentsManager documentManager;
+    private readonly IDocumentsManager documentsManager;
 
     public DocumentsController(
         ILogger<DocumentsController> logger,
         IMemoryCache cache,
-        IDocumentsManager documentManager,
+        IDocumentsManager documentsManager,
         LanguagesManager languagesManager,
         IUsersProvider usersProvider,
-        ITenantManager tenantManager)
-        : base(cache, languagesManager, usersProvider, tenantManager)
+        ITenantsManager tenantsManager)
+        : base(cache, languagesManager, usersProvider, tenantsManager)
     {
         this.logger = logger;
-        this.documentManager = documentManager;
+        this.documentsManager = documentsManager;
     }
 
     [HttpPost("documents")]
@@ -222,7 +222,7 @@ public class DocumentsController : CommonController
 
         try
         {
-            PagedResultsModel<Document> results = await documentManager.GetDocumentsAsync(ctx, query, cancellationToken);
+            PagedResultsModel<Document> results = await documentsManager.GetDocumentsAsync(ctx, query, cancellationToken);
             return new ResponseModel<PagedResultsModel<Document>>(results);
         }
         catch (Exception ex)
@@ -344,7 +344,7 @@ Every mapping from a raw row to an application model is a **`static` method**, g
 
 ### Helpers — static, stateless tools
 
-Generic, reusable utilities live in `*Helpers` / `*Helper` **static** classes (`StringHelpers`, `ActiveDirectoryHelpers`, `HashHelper`, `NpgsqlHelpers`). No internal state, no side effects beyond what the name says. If a helper reaches for a database, an HTTP client, or `IConfiguration`, it is not a helper — it is a Provider or a Service. Truly cross-cutting, framework-free helpers go in the `*.Common` project so they travel to the next solution. See [Helpers in the general guide](../coding-guidelines/layers-of-application.md#helpers).
+Generic, reusable utilities live in `*Helpers` **static** classes (`StringHelpers`, `ActiveDirectoryHelpers`, `HashHelpers`, `NpgsqlHelpers`). No internal state, no side effects beyond what the name says. If a helper reaches for a database, an HTTP client, or `IConfiguration`, it is not a helper — it is a Provider or a Service. Truly cross-cutting, framework-free helpers go in the `*.Common` project so they travel to the next solution. See [Helpers in the general guide](../coding-guidelines/layers-of-application.md#helpers).
 
 ### Services in the Side layer
 

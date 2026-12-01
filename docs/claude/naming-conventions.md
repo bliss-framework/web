@@ -12,7 +12,7 @@ Standardized naming patterns across all projects and technologies.
 
 ### Universal Principles
 1. **Descriptive over Short** - `getUserById()` not `getUser()`
-2. **No Abbreviations** - `userManager` not `usrMgr`
+2. **No Abbreviations** - `usersManager` not `usrMgr` (accepted: names the platform uses — `args` for parsed CLI arguments, `id`, `url`, `html`, `css`, `json`)
 3. **Consistent Language** - All names in English
 4. **No Magic Numbers** - Use named constants
 
@@ -28,13 +28,13 @@ Standardized naming patterns across all projects and technologies.
 ### File Naming
 ```
 # Good
-user-provider.ts
-order-manager.ts
-payment-service.ts
+users-provider.ts
+orders-manager.ts
+payments-service.ts
 user-profile.component.svelte
 
 # Bad
-UserProvider.ts
+UsersProvider.ts
 orderMgr.ts
 payment_service.ts
 ```
@@ -66,9 +66,11 @@ deleteUser(id: string)
 isValid(data: unknown): boolean
 hasPermission(user: User, action: string): boolean
 canAccess(resource: Resource): boolean
+// a should* option may narrow the "yes" with a list: true = all, ['writeText'] = only these
+shouldFail?: boolean | ClipboardApiName[]
 
-// Async Functions
-async fetchUsers(): Promise<User[]>
+// Async Functions — the Promise says async; no Async suffix
+async getUsers(): Promise<User[]>
 async saveUser(user: User): Promise<void>
 
 // Validation
@@ -81,7 +83,9 @@ parseUserInput(input: string): ParsedUser
 ```
 
 ### Function Categories
-- **get/fetch**: Retrieve data (get = sync, fetch = async)
+- **get**: Return data to the caller, business level (sync or async — the type says which)
+- **fetch**: A hand-written raw transport call (third-party API, socket), returns what the source sends. Code generated from database functions keeps the database name in every layer (`get_users` → `getUsers`)
+- **load**: Bring something in and keep it — fill a table / store / page, lazy-import a module; called for the side effect
 - **create/add**: Create new entities
 - **update/modify**: Change existing entities
 - **delete/remove**: Remove entities
@@ -130,9 +134,15 @@ const visitedPages = new Set();
 ### Classes
 ```typescript
 // Service classes
-class UserProvider {}
-class OrderManager {}
-class PaymentService {}
+class UsersProvider {}
+class OrdersManager {}
+class PaymentsService {}
+
+// Providers: natural plural for entity collections,
+// singular for a single external system
+class SongsProvider {}       // NOT SongProvider
+class TemplatesProvider {}   // NOT TemplateProvider
+class EmailProvider {}       // one system → singular
 
 // Model classes
 class User {}
@@ -140,9 +150,9 @@ class Order {}
 class PaymentRequest {}
 
 // Helper classes
-class DateHelper {}
-class ValidationHelper {}
-class CryptoHelper {}
+class DateHelpers {}
+class ValidationHelpers {}
+class CryptoHelpers {}
 ```
 
 ### Interfaces
@@ -153,7 +163,7 @@ interface CreateUserRequest {}
 interface UserResponse {}
 
 // Behavior contracts
-interface UserProvider {}
+interface UsersProvider {}
 interface PaymentGateway {}
 interface Logger {}
 
@@ -307,9 +317,9 @@ TEST_API_KEY
 ### Test File Names
 ```
 # Pattern: [component].test.[ext]
-user-provider.test.ts
-order-manager.test.ts
-payment-service.test.ts
+users-provider.test.ts
+orders-manager.test.ts
+payments-service.test.ts
 
 # Integration tests
 user-api.integration.test.ts
@@ -318,7 +328,7 @@ payment-flow.e2e.test.ts
 
 ### Test Function Names
 ```typescript
-describe('UserProvider', () => {
+describe('UsersProvider', () => {
     describe('getUserById', () => {
         it('should return user when id exists', () => {});
         it('should return null when id does not exist', () => {});
@@ -336,11 +346,11 @@ const data = fetchStuff();
 const result = doThing();
 
 // Misleading
-const getUsersAsync(); // Not actually async
+const getUsersAsync(); // Async suffix — the Promise return type already says it
 const user = getUsers(); // Returns array
 
 // Abbreviations
-const usrMgr = new UserManager();
+const usrMgr = new UsersManager();
 const btnClk = handleClick;
 
 // Inconsistent
@@ -359,7 +369,7 @@ const getUsers(); // sync function
 const fetchUsersAsync(); // async function
 
 // Full words
-const userManager = new UserManager();
+const usersManager = new UsersManager();
 const handleButtonClick = handleClick;
 
 // Consistent casing

@@ -22,7 +22,7 @@ Read the [general coding guidelines](../coding-guidelines/index.md) and [general
 | Validation | Often inside services | At the I/O layer (controller) and at the boundary of each context function |
 | State | Request-scoped or service-scoped | Mostly request-scoped data + supervised stateful processes (`GenServer`, `GenStage`, PubSub, ETS caches) |
 | User identity | DI-injected `ICurrentUser` | `UserContext.t()` struct built once by the controller and passed as the **first argument** to every context call |
-| "Side layer" | Models, Helpers, Mappers, Constants | `Models.*`, `Helpers.*`, `<Context>.<Subject>Mapper`, `<App>.Consts` (memoized) |
+| "Side layer" | Models, Helpers, Mappers, Constants | `Models.*`, `Helpers.*`, `<Context>.<Subject>Mappers`, `<App>.Consts` (memoized) |
 | Pub/sub | Message bus | `Phoenix.PubSub`, one named instance per domain (`MyApp.PubSub`, `Notifications.PubSub`, …) started in the supervision tree |
 | Background work | Hosted services / queues | `Task.Supervisor`, `GenStage`, `Memoize` with TTL, periodic supervised workers |
 
@@ -32,7 +32,7 @@ These Bliss principles apply unchanged:
 
 1. **[Be replaceable](../consistency-is-bliss.md#be-replaceable)** — your contexts, your structs, your function signatures. A future maintainer should be able to read a context module cold and know what it does. Don't lean on cleverness that only the original author understands.
 2. **[Ubiquitous Language](../learning-guidelines/basic-principles.md#domain-driven-development)** — `user`, `tenant`, `permission`, `group` mean the same thing in `auth.user_info` (DB), `Database.DbContext.auth_get_user_by_id/2`, `MyApp.Users`, the `/api/users` endpoint, and `Users.svelte`. The general rule that a database table is singular while a collection-shaped function/endpoint is plural is the same here: `MyApp.Users.get_user/2`, `MyApp.Users.search_users/3`.
-3. **[DRY](../learning-guidelines/basic-principles.md#dont-repeat-yourself)** — pagination metadata lives in one `BaseMapper.new_paged_results/3`, not re-implemented per context. Logging shape lives in one `Helpers.LoggingHelpers` macro. Lookup data lives in one memoized `Consts` module.
+3. **[DRY](../learning-guidelines/basic-principles.md#dont-repeat-yourself)** — pagination metadata lives in one `BaseMappers.new_paged_results/3`, not re-implemented per context. Logging shape lives in one `Helpers.LoggingHelpers` macro. Lookup data lives in one memoized `Consts` module.
 4. **[Use only what you need](../learning-guidelines/basic-principles.md#use-only-what-you-need)** — no premature `GenServer`, no premature `Supervisor`, no premature `Protocol`. A function that maps one struct does not need a `Behaviour`. Add the abstraction only when a second caller appears.
 5. **[Restrain yourself](../key-elements.md#restrain-yourself)** — one verb registry, one [result type](#result-type-and-error-handling) (the `:result` package), one logging shape, one way of building the `UserContext`. Pick once, apply everywhere. Elixir's flexibility makes this rule especially load-bearing — without it, every caller pays for every callee's shape choices.
 6. **Side layer purity** — `Models.*`, `Helpers.*`, and `Database.Models.*` carry no dependencies on contexts or on the web app. They could be lifted into a separate umbrella application tomorrow.
@@ -53,8 +53,8 @@ lib/
 │   │   └── pub_sub.ex                   # Domain-specific PubSub topics
 │   ├── locations/
 │   │   ├── locations.ex
-│   │   └── locations_mapper.ex
-│   └── base_mapper.ex                   # Shared mapper helpers
+│   │   └── location_mappers.ex
+│   └── base_mappers.ex                   # Shared mapper helpers
 │
 ├── my_app_web/                          # The HTTP/Channels application
 │   ├── endpoint.ex
@@ -94,7 +94,7 @@ The principle: **push every side effect to the top and bottom of a call; keep ev
 |---------------|---------------|----------------|
 | **Top of the shell** (I/O in) | Impure | `MyAppWeb.*Controller`, `MyAppWeb.Plugs.*` — read the request, build `ctx` |
 | **Bottom of the shell** (I/O out) | Impure | **Providers**: `Database.DbContext`, `MyApp.<Subject>.GraphApi`, `MyApp.Communications.Mailer`, a `TwilioProvider` — anything that *physically* talks to the outside world |
-| **The pure core** | Pure | `<Subject>Mapper`, `Helpers.*`, `Models.*`, the data-shaping inside the context — no `ctx`-driven I/O, no DB, no logger |
+| **The pure core** | Pure | `<Subject>Mappers`, `Helpers.*`, `Models.*`, the data-shaping inside the context — no `ctx`-driven I/O, no DB, no logger |
 | **The seam that holds it together** | Impure orchestration only | `MyApp.<Subject>` context — calls the impure providers, branches on the result, hands the data to the pure core |
 
 The load-bearing consequence — and the one a mechanical reading of "contexts orchestrate providers" misses:
@@ -139,7 +139,7 @@ sequenceDiagram
 - **`MyApp.<Subject>`** (e.g. `MyApp.Users`, `MyApp.Locations`) = **Management**. The Phoenix context. Receives `ctx` + plain inputs, orchestrates one or more provider calls, runs the mapper, returns the result struct/tuple. **Never** calls another context's internals directly — if two contexts genuinely need to share, extract a helper or a Side layer module.
 - **`Database.DbContext`** = **Providers (database)**. Autogenerated by `db-gen`. One function per stored procedure, mirroring the SQL function signature. Never call `Repo.query` directly from a context — go through `DbContext`.
 - **`MyApp.<Subject>.GraphApi`, `MyApp.<Subject>.Redis`, `MyApp.<Subject>.Mailer`, `MyApp.ExternalAddressesProviders`** = **Providers (external)**. One module per external system. Same contract as `DbContext`: a context calls it, gets a tuple back.
-- **`Models.*`**, **`Database.Models.*`**, **`<Context>.<Subject>Mapper`**, **`Helpers.*`**, **`MyApp.Consts`** = **Side layer**.
+- **`Models.*`**, **`Database.Models.*`**, **`<Context>.<Subject>Mappers`**, **`Helpers.*`**, **`MyApp.Consts`** = **Side layer**.
 
 The "providers don't talk to other providers" rule from the [general guidelines](../coding-guidelines/layers-of-application.md#providers-layer) holds: `DbContext` does not call `GraphApi`, `GraphApi` does not call `Mailer`. Orchestration lives in the context.
 
@@ -181,7 +181,7 @@ def search_locations(ctx, search_text, address_filters, search_filters, page, pa
   )
   |> case do
     {:ok, items} ->
-      LocationsMapper.map_items(items, page_size)
+      LocationMappers.map_items(items, page_size)
 
     {:error, reason} ->
       Logger.error("Error occurred while searching locations",
@@ -260,19 +260,19 @@ end
 
 Models carry no behaviour, no validation, no defaults beyond the trivial. They are vessels. See [Models in the general guide](../coding-guidelines/layers-of-application.md#models).
 
-### Mappers — one per subject, plus a `BaseMapper`
+### Mappers — one per subject, plus `BaseMappers`
 
-Every context that returns shaped data has a sibling `<Subject>Mapper` module:
+Every context that returns shaped data has a sibling `<Subject>Mappers` module:
 
-- `MyApp.Locations` → `MyApp.Locations.LocationsMapper`
-- `MyApp.SourceAddresses` → `MyApp.SourceAddresses.SourceAddressesMapper`
-- `MyApp.Users` → `MyApp.Users.UserMappers` (plural when the module covers several map shapes)
+- `MyApp.Locations` → `MyApp.Locations.LocationMappers`
+- `MyApp.SourceAddresses` → `MyApp.SourceAddresses.SourceAddressMappers`
+- `MyApp.Users` → `MyApp.Users.UserMappers`
 
-Mappers have **no logic of their own** — no DB calls, no logger, no `ctx`. They take raw rows from a provider and produce the shape the controller renders. Pagination metadata, geometry decoding, and timestamp templating are factored into `MyApp.BaseMapper`:
+Mappers have **no logic of their own** — no DB calls, no logger, no `ctx`. They take raw rows from a provider and produce the shape the controller renders. Pagination metadata, geometry decoding, and timestamp templating are factored into `MyApp.BaseMappers`:
 
 ```elixir
 def map_items(items, page_size) do
-  items |> BaseMapper.new_paged_results(&map_item/1, page_size)
+  items |> BaseMappers.new_paged_results(&map_item/1, page_size)
 end
 
 def map_item(item) do

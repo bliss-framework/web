@@ -40,7 +40,7 @@ When working with Claude Code on projects:
 ## Quick Reference
 
 ### File Naming
-- Use kebab-case for files: `user-provider.ts`
+- Use kebab-case for files: `users-provider.ts`
 - Use PascalCase for components: `UserProfile.svelte`
 - Use lowercase for database: `user_accounts` table
 

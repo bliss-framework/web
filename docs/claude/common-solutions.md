@@ -20,7 +20,7 @@ export interface Result<T> {
 }
 
 // Helper functions
-export class ResultHelper {
+export class ResultHelpers {
     static success<T>(data: T): Result<T> {
         return { success: true, data };
     }
@@ -35,9 +35,9 @@ export class ResultHelper {
     ): Promise<Result<T>> {
         try {
             const data = await promise;
-            return ResultHelper.success(data);
+            return ResultHelpers.success(data);
         } catch (error) {
-            return ResultHelper.failure(
+            return ResultHelpers.failure(
                 errorMessage || (error as Error).message
             );
         }
@@ -46,8 +46,8 @@ export class ResultHelper {
 
 // Usage example
 async function createUser(userData: CreateUserData): Promise<Result<User>> {
-    return ResultHelper.fromPromise(
-        this.userProvider.createUser(userData),
+    return ResultHelpers.fromPromise(
+        this.usersProvider.createUser(userData),
         'Failed to create user'
     );
 }
@@ -106,30 +106,30 @@ export const CreateUserSchema = z.object({
 export const UpdateUserSchema = CreateUserSchema.partial();
 
 // Validation helper
-export class ValidationHelper {
+export class ValidationHelpers {
     static validate<T>(schema: z.ZodSchema<T>, data: unknown): Result<T> {
         try {
             const validData = schema.parse(data);
-            return ResultHelper.success(validData);
+            return ResultHelpers.success(validData);
         } catch (error) {
             if (error instanceof z.ZodError) {
                 const messages = error.errors.map(e => e.message).join(', ');
-                return ResultHelper.failure(`Validation failed: ${messages}`);
+                return ResultHelpers.failure(`Validation failed: ${messages}`);
             }
-            return ResultHelper.failure('Validation failed');
+            return ResultHelpers.failure('Validation failed');
         }
     }
 }
 
 // Usage in manager
-export class UserManager {
+export class UsersManager {
     async createUser(userData: unknown): Promise<Result<User>> {
-        const validation = ValidationHelper.validate(CreateUserSchema, userData);
+        const validation = ValidationHelpers.validate(CreateUserSchema, userData);
         if (!validation.success) {
             return validation;
         }
 
-        return this.userProvider.createUser(validation.data);
+        return this.usersProvider.createUser(validation.data);
     }
 }
 ```
@@ -140,36 +140,36 @@ export class UserManager {
 export class UserBusinessRules {
     static async validateUserCreation(
         userData: CreateUserData,
-        userProvider: UserProvider
+        usersProvider: UsersProvider
     ): Promise<Result<void>> {
         // Check if email already exists
-        const existingUser = await userProvider.getUserByEmail(userData.email);
+        const existingUser = await usersProvider.getUserByEmail(userData.email);
         if (existingUser) {
-            return ResultHelper.failure('Email already registered');
+            return ResultHelpers.failure('Email already registered');
         }
 
         // Check age requirement
         if (userData.age < 18) {
-            return ResultHelper.failure('User must be at least 18 years old');
+            return ResultHelpers.failure('User must be at least 18 years old');
         }
 
-        return ResultHelper.success(undefined);
+        return ResultHelpers.success(undefined);
     }
 }
 
 // Usage in manager
-export class UserManager {
+export class UsersManager {
     async createUser(userData: CreateUserData): Promise<Result<User>> {
         const businessValidation = await UserBusinessRules.validateUserCreation(
             userData,
-            this.userProvider
+            this.usersProvider
         );
 
         if (!businessValidation.success) {
             return businessValidation;
         }
 
-        return this.userProvider.createUser(userData);
+        return this.usersProvider.createUser(userData);
     }
 }
 ```
@@ -314,9 +314,9 @@ export class MemoryCacheProvider implements CacheProvider {
 }
 
 // Cached provider wrapper
-export class CachedUserProvider implements UserProvider {
+export class CachedUsersProvider implements UsersProvider {
     constructor(
-        private userProvider: UserProvider,
+        private usersProvider: UsersProvider,
         private cache: CacheProvider
     ) {}
 
@@ -328,7 +328,7 @@ export class CachedUserProvider implements UserProvider {
             return cached;
         }
 
-        const user = await this.userProvider.getUserById(id);
+        const user = await this.usersProvider.getUserById(id);
 
         if (user) {
             await this.cache.set(cacheKey, user, 300); // 5 minutes
@@ -351,7 +351,7 @@ export interface TokenPayload {
     role: string;
 }
 
-export class TokenService {
+export class TokensService {
     constructor(private secretKey: string) {}
 
     generateToken(payload: TokenPayload): string {
@@ -361,15 +361,15 @@ export class TokenService {
     verifyToken(token: string): Result<TokenPayload> {
         try {
             const payload = jwt.verify(token, this.secretKey) as TokenPayload;
-            return ResultHelper.success(payload);
+            return ResultHelpers.success(payload);
         } catch (error) {
-            return ResultHelper.failure('Invalid token');
+            return ResultHelpers.failure('Invalid token');
         }
     }
 }
 
 // Authentication middleware
-export function authMiddleware(tokenService: TokenService) {
+export function authMiddleware(tokensService: TokensService) {
     return async (req: Request, res: Response, next: NextFunction) => {
         const authHeader = req.headers.authorization;
 
@@ -378,7 +378,7 @@ export function authMiddleware(tokenService: TokenService) {
         }
 
         const token = authHeader.substring(7);
-        const verification = tokenService.verifyToken(token);
+        const verification = tokensService.verifyToken(token);
 
         if (!verification.success) {
             return res.status(401).json({ error: verification.error });
@@ -659,7 +659,7 @@ export class UserFactory {
 }
 
 // Provider mocks
-export class MockUserProvider implements UserProvider {
+export class MockUsersProvider implements UsersProvider {
     private users: User[] = [];
 
     async getUserById(id: string): Promise<User | null> {
@@ -688,7 +688,7 @@ export class MockUserProvider implements UserProvider {
 
 ### Integration Test Helpers
 ```typescript
-export class TestHelper {
+export class TestHelpers {
     static async createTestDatabase(): Promise<Database> {
         // Create test database connection
         // Run migrations
@@ -707,23 +707,23 @@ export class TestHelper {
 }
 
 // Test setup
-describe('UserManager Integration', () => {
+describe('UsersManager Integration', () => {
     let database: Database;
-    let userManager: UserManager;
+    let usersManager: UsersManager;
 
     beforeEach(async () => {
-        database = await TestHelper.createTestDatabase();
-        const userProvider = new DatabaseUserProvider(database);
-        userManager = new UserManager(userProvider);
+        database = await TestHelpers.createTestDatabase();
+        const usersProvider = new DatabaseUsersProvider(database);
+        usersManager = new UsersManager(usersProvider);
     });
 
     afterEach(async () => {
-        await TestHelper.cleanupDatabase(database);
+        await TestHelpers.cleanupDatabase(database);
     });
 
     it('should create user in database', async () => {
         const userData = { email: 'test@example.com', name: 'Test User' };
-        const result = await userManager.createUser(userData);
+        const result = await usersManager.createUser(userData);
 
         expect(result.success).toBe(true);
         expect(result.data.email).toBe(userData.email);

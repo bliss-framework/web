@@ -13,6 +13,13 @@ Of course, every project has a unique set of words, but we try to share as many 
 
 We use singular and plural forms in natural form, for example, if we have a database provider working with users, the name of that provider would be _UsersProvider_, because it works with all users, and not just a single user.
 
+The same goes for managers (_UsersManager_, _OrdersManager_), services (_PaymentsService_, _TokensService_) and for side-layer containers (_StringHelpers_, _StringExtensions_, _UserMappers_), which hold more than one helper, extension or mapper.
+
+The exceptions follow natural language, too:
+
+- **Uncountable nouns stay singular** — _AuthManager_, _SecurityProvider_, _MusicProvider_, _InventoryManager_. There is no "musics".
+- **A single external system stays singular** — _EmailProvider_, _ActiveDirectoryProvider_.
+
 ## Same conventions through the system
 
 Few more examples:
@@ -37,6 +44,8 @@ This is a list of standard verbs we use to describe an action:
 - Update
 - Delete
 - Get - get functions return object(s) as they are, in a complete set
+- Fetch - fetch functions are a hand-written raw transport call to an outside system (third-party API, socket, …) and return what it sends; a Get wraps them for the rest of the code. Functions generated from database functions keep the database name in every layer (_get\_users_ → _getUsers_), never Fetch
+- Load - load functions bring data in and keep it: they fill a target (a table, a store, a page) and are called for that effect, not for a return value
 - Search - search functions return object(s) based on criteria and paging settings (page size, page number)
 - Process - process functions are used for mass processing of data, for example, when you import data to a _stage_ table and then run a function that process them to final data stored in _public_ table
 - Map - map functions are used for mapping objects from one type to another, generally speaking, for data transformations
@@ -67,7 +76,7 @@ When a UI library inspects DOM state and needs to report whether something is in
 
 Names in our framework follow these simple rules:
 
-- For object names: [noun in plural form] + [object type name], for example, _UsersController_, _UsersHelper_, _UsersManager_, and so on
+- For object names: [noun in plural form] + [object type name], for example, _UsersController_, _UsersHelpers_, _UsersManager_, and so on
 - For endpoints: [noun in plural form], for example, /api/users, /api/groups, and so on
 - For data tables: [noun in singular form], for example, _user_, _user_group_, _user_group_member_, _user_setting_, and so on
 - For object methods and stored functions in database: [verb]+[noun, usually in singular form], for example, _CreateUser_, _DeleteUser_, _CopyUsers_, _ParseUserGroupMembersCSV_

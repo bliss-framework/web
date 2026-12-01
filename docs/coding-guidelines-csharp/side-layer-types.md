@@ -18,9 +18,9 @@ description: C# Side-layer type naming — Models, Mappers, Helpers, Options, Co
 - **Methods are `To<Target>` / `To<Target>Models`**, usually extension methods on the source type: `rows.ToUpdatedDocumentModels()`, `row.ToUserModel()`. Overloads with the same name for different source types are expected.
 - **No `Async`, no `ctx`, no I/O.** A `map_*` name that does a fetch-and-transform is a lie — put the fetch in a provider and let the mapper transform the result. See [the general Map verb](../coding-guidelines/general-naming-conventions.md#used-verbs).
 
-## Helpers — `<Domain>Helper(s)`
+## Helpers — `<Domain>Helpers`
 
-- **`static` class**, named `<Domain>Helper` or `<Domain>Helpers` (`StringHelpers`, `HashHelper`, `ActiveDirectoryHelpers`, `NpgsqlHelpers`).
+- **`static` class**, named `<Domain>Helpers` (`StringHelpers`, `HashHelpers`, `ActiveDirectoryHelpers`, `NpgsqlHelpers`).
 - **Stateless, no side effects beyond the obvious.** A helper that touches config, HTTP, or a DB is misfiled — it's a Service or a Provider.
 - **Truly generic helpers live in `*.Common`** so they travel; feature-specific ones stay in `*.Web/Helpers`.
 - **Extension methods** for framework types go in `<Type>Extensions` classes (`StringExtensions`, `HttpContextExtensions`, `FormFileExtensions`), one extended type per class.

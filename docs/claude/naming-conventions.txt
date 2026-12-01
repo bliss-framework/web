@@ -14,13 +14,13 @@ snake_case: database tables, columns
 === FILES ===
 
 GOOD:
-- user-provider.ts
-- order-manager.ts
+- users-provider.ts
+- orders-manager.ts
 - user-profile.component.svelte
 - user.test.ts
 
 BAD:
-- UserProvider.ts
+- UsersProvider.ts
 - orderMgr.ts
 - payment_service.ts
 
@@ -82,18 +82,28 @@ COLLECTIONS:
 === CLASSES ===
 
 SERVICES:
-- UserProvider
-- OrderManager
-- PaymentService
+- UsersProvider
+- OrdersManager
+- PaymentsService
+
+PROVIDERS / MANAGERS / SERVICES (natural plural):
+- countable noun -> plural: UsersProvider, SongsProvider, TemplatesProvider, FilesProvider, UsersManager, OrdersManager, TenantsManager, PaymentsService
+- uncountable (mass) noun -> singular: AuthManager, SecurityProvider, MusicProvider, InventoryManager, EncryptionService
+- single external system -> singular: EmailProvider, ActiveDirectoryProvider
+- files: users-provider.ts, orders-manager.ts
+- NO: UserProvider, TemplateProvider, FileProvider, UserManager
 
 MODELS:
 - User
 - Order
 - Payment
 
-HELPERS:
-- DateHelper
-- ValidationHelper
+HELPERS / EXTENSIONS / MAPPERS (always plural, a container holds many):
+- DateHelpers, StringHelpers, DirectoryHelpers, ValidationHelpers
+- StringExtensions, HttpContextExtensions
+- UserMappers, DocumentMappers
+- files: string-helpers.js, user-mappers.ts
+- NO: StringHelper, StringExtension, UserMapper
 
 === DATABASE ===
 
@@ -174,13 +184,13 @@ ENVIRONMENT:
 === TESTS ===
 
 FILES:
-- user-provider.test.ts
+- users-provider.test.ts
 - user.integration.test.ts
 - user.e2e.test.ts
 
 DESCRIBE:
 ```
-describe('UserProvider', () => {
+describe('UsersProvider', () => {
     describe('getUserById', () => {
         it('should return user when exists', () => {});
         it('should return null when not exists', () => {});

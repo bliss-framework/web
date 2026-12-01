@@ -18,7 +18,7 @@ export interface Result<T> {
 }
 
 // Helper functions
-export class ResultHelper {
+export class ResultHelpers {
     static success<T>(data: T): Result<T> {
         return { success: true, data };
     }
@@ -33,9 +33,9 @@ export class ResultHelper {
     ): Promise<Result<T>> {
         try {
             const data = await promise;
-            return ResultHelper.success(data);
+            return ResultHelpers.success(data);
         } catch (error) {
-            return ResultHelper.failure(
+            return ResultHelpers.failure(
                 errorMessage || (error as Error).message
             );
         }
@@ -83,17 +83,17 @@ export const CreateUserSchema = z.object({
 });
 
 // Validation helper
-export class ValidationHelper {
+export class ValidationHelpers {
     static validate<T>(schema: z.ZodSchema<T>, data: unknown): Result<T> {
         try {
             const validData = schema.parse(data);
-            return ResultHelper.success(validData);
+            return ResultHelpers.success(validData);
         } catch (error) {
             if (error instanceof z.ZodError) {
                 const messages = error.errors.map(e => e.message).join(', ');
-                return ResultHelper.failure(`Validation failed: ${messages}`);
+                return ResultHelpers.failure(`Validation failed: ${messages}`);
             }
-            return ResultHelper.failure('Validation failed');
+            return ResultHelpers.failure('Validation failed');
         }
     }
 }
@@ -104,20 +104,20 @@ Business Rule Validation:
 export class UserBusinessRules {
     static async validateUserCreation(
         userData: CreateUserData,
-        userProvider: UserProvider
+        usersProvider: UsersProvider
     ): Promise<Result<void>> {
         // Check if email already exists
-        const existingUser = await userProvider.getUserByEmail(userData.email);
+        const existingUser = await usersProvider.getUserByEmail(userData.email);
         if (existingUser) {
-            return ResultHelper.failure('Email already registered');
+            return ResultHelpers.failure('Email already registered');
         }
 
         // Check age requirement
         if (userData.age < 18) {
-            return ResultHelper.failure('User must be at least 18 years old');
+            return ResultHelpers.failure('User must be at least 18 years old');
         }
 
-        return ResultHelper.success(undefined);
+        return ResultHelpers.success(undefined);
     }
 }
 ```
@@ -232,9 +232,9 @@ export class MemoryCacheProvider implements CacheProvider {
 }
 
 // Cached provider wrapper
-export class CachedUserProvider implements UserProvider {
+export class CachedUsersProvider implements UsersProvider {
     constructor(
-        private userProvider: UserProvider,
+        private usersProvider: UsersProvider,
         private cache: CacheProvider
     ) {}
 
@@ -246,7 +246,7 @@ export class CachedUserProvider implements UserProvider {
             return cached;
         }
 
-        const user = await this.userProvider.getUserById(id);
+        const user = await this.usersProvider.getUserById(id);
 
         if (user) {
             await this.cache.set(cacheKey, user, 300); // 5 minutes
@@ -269,7 +269,7 @@ export interface TokenPayload {
     role: string;
 }
 
-export class TokenService {
+export class TokensService {
     constructor(private secretKey: string) {}
 
     generateToken(payload: TokenPayload): string {
@@ -279,9 +279,9 @@ export class TokenService {
     verifyToken(token: string): Result<TokenPayload> {
         try {
             const payload = jwt.verify(token, this.secretKey) as TokenPayload;
-            return ResultHelper.success(payload);
+            return ResultHelpers.success(payload);
         } catch (error) {
-            return ResultHelper.failure('Invalid token');
+            return ResultHelpers.failure('Invalid token');
         }
     }
 }
@@ -458,7 +458,7 @@ export class UserFactory {
     }
 }
 
-export class MockUserProvider implements UserProvider {
+export class MockUsersProvider implements UsersProvider {
     private users: User[] = [];
 
     async getUserById(id: string): Promise<User | null> {

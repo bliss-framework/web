@@ -204,19 +204,19 @@ export default defineConfig({
 
 Test Structure Example:
 ```typescript
-// tests/unit/managers/user-manager.test.ts
-describe('UserManager', () => {
-    const mockUserProvider = {
+// tests/unit/managers/users-manager.test.ts
+describe('UsersManager', () => {
+    const mockUsersProvider = {
         getUserById: vi.fn(),
         createUser: vi.fn()
     };
 
-    const userManager = new UserManager(mockUserProvider);
+    const usersManager = new UsersManager(mockUsersProvider);
 
     describe('createUser', () => {
         it('should create user successfully', async () => {
             const userData = { email: 'test@example.com' };
-            const result = await userManager.createUser(userData);
+            const result = await usersManager.createUser(userData);
 
             expect(result.success).toBe(true);
         });

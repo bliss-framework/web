@@ -66,6 +66,32 @@ There is a catch, though, the basic characteristic of providers is they have onl
 
     ["Don't cross the streams"](https://www.youtube.com/watch?v=wyKQe_i9yyo)
 
+### Provider or helper? It depends on the app's business
+
+The same kind of operation, say writing a file to disk, can be a provider in one application and a helper in another. What decides it is not the technology (file system, HTTP, zip), but whether the work is part of **what the application is for**.
+
+- **Provider** — the work is the application's business. The provider owns that piece of the domain and its rules: where things live, what format they have, what happens on conflict.
+- **Helper** — the work is plumbing the application needs, but doesn't care about. It's generic and could be copied to another project unchanged.
+
+For example, if the application is a music streaming service:
+
+- _UsersProvider_ — handles all user data, whether it calls a web API or reads a local profile file
+- _SongsProvider_ — reads songs from the web API
+- _FilesProvider_ — stores and reads songs on disk, because songs on disk are the app's business
+- _DirectoryHelpers_ — `EnsureDirectory`, because creating folders is not the app's business
+
+If the application is a scaffolding tool, its primary business *is* templates, folders and files, so file work moves up to providers:
+
+- _TemplatesProvider_ — reads templates and parses their data
+- _ArchivesProvider_ — extracts template archives
+- _FilesProvider_ — creates the files and folders of the generated project
+
+Generic helpers (_DirectoryHelpers_, _StringHelpers_, _NumberHelpers_) still exist in both applications and still stay in the side layer.
+
+!!! tip "Don't name a provider IOProvider"
+
+    I/O is already the name of the top layer. Name the provider after what it works with, e.g. _FilesProvider_.
+
 
 ## Side layer
 
@@ -77,7 +103,7 @@ Visually, you can imagine the side layer as a column standing next to the Trio o
 
 As a general rule, we can say, that if you see a piece of code that has a potential to be repeated in different parts of your code, it belongs to side layer.
 
-For example, imagine you want to ensure (create, if it doesn't exist already) a folder. You could put that piece of code in your provider, but it would be more useful to put it to `DirectoryHelper`, and call DirectoryHelper from provider instead. This way you can take that helper with you to another project, and the code to ensure directory is only at one place.
+For example, imagine you want to ensure (create, if it doesn't exist already) a folder. You could put that piece of code in your provider, but it would be more useful to put it to `DirectoryHelpers`, and call DirectoryHelpers from provider instead. This way you can take that helper with you to another project, and the code to ensure directory is only at one place. (If working with files and folders *is* the application's business, that work belongs to a provider instead — see [Provider or helper?](#provider-or-helper-it-depends-on-the-apps-business).)
 
 We are going to mention just few different types of objects in Side layer
 
@@ -99,7 +125,9 @@ In real life, this would the person that packs burgers into paper boxes.
 
 ### Helpers
 
-Helpers are simple tools that do simple tasks that generic in nature. For example, you could have a _DateHelper_ that calculates time difference between two dates, or gives you date of next full moon.
+Helpers are simple tools that do simple tasks that generic in nature. For example, you could have a _DateHelpers_ that calculates time difference between two dates, or gives you date of next full moon.
+
+Side-layer containers are named in **plural** — _DateHelpers_, _StringHelpers_, _DirectoryHelpers_, _StringExtensions_, _UserMappers_ — because each one holds more than one helper, extension or mapper.
 
 Helpers really have no internal logic or memory, they are used only as tools, that's all they are.
 

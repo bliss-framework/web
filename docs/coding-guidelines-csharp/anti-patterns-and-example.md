@@ -45,7 +45,7 @@ public async Task<ResponseModel<PagedResultsModel<Document>>> GetDocumentsAsync(
 
     try
     {
-        PagedResultsModel<Document> results = await documentManager.GetDocumentsAsync(ctx, query, cancellationToken);
+        PagedResultsModel<Document> results = await documentsManager.GetDocumentsAsync(ctx, query, cancellationToken);
         return new ResponseModel<PagedResultsModel<Document>>(results);
     }
     catch (Exception ex)

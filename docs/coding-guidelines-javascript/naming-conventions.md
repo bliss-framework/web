@@ -46,7 +46,7 @@ In a component library, the file that registers the custom element is convention
 | Framework-agnostic logic class | none, package-qualified | `WebMultiSelect`, `WebGrid` |
 | Custom-element wrapper class | `Element` | `MultiSelectElement`, `WebGridElement` |
 | Service class (single capability) | bare noun or `<Capability>` | `Tooltip`, `VirtualScroll` |
-| Helper (stateless tool) | `Helper` | `DateHelper`, `DomHelper` |
+| Helpers (stateless tools) | `Helpers` | `DateHelpers`, `DomHelpers` |
 | Model / DTO | bare noun | `User`, `Order`, `MultiSelectOption` |
 
 Pick **one** of `WebMultiSelect` / `MultiSelect` and use it everywhere — don't drift between the two within the same package. The element-wrapper-with-`Element`-suffix mirrors the platform itself (`HTMLInputElement`, `HTMLDivElement`).
@@ -94,16 +94,26 @@ UI and DOM work introduces a few additional verbs not present in the original li
 
 When in doubt: pick the verb that already exists elsewhere in your component (or in a sister component like web-grid / web-multiselect / svelte-treeview) rather than inventing a new one. **Restrain yourself.**
 
-### Async vs sync
+### get vs fetch vs load
+
+The verb says **what the call does and where the data ends up**, not whether it is async — the return type (`Promise<T>`) says that.
 
 | Pattern | Use |
 |---------|-----|
-| `get*` | Synchronous retrieval. `getValue()`, `getSelected()` |
-| `fetch*` | Asynchronous retrieval over a network or async API. `fetchUsers()` |
-| `load*` | Async retrieval where "fetch" feels wrong (local cache, lazy import). `loadModule()` |
-| `save*` | Async write. `saveSettings()` |
+| `get*` | **Returns data to the caller**, at the business level. Inside it may fetch, map, combine or cache — or touch no I/O at all; sync or async. `getAvailableOptions()`, `getSelected()`, `getCustomer(id)` |
+| `fetch*` | **The raw transport call** — one request to an API, database, socket or registry, returning what the source sends. Lives in the data-access layer; business code calls a `get*` that wraps it. `fetchUsersPage(cursor)` |
+| `load*` | **Brings something in and keeps it — a side effect on state.** Fills a target (a table, grid, store, the page) or makes a module available (a lazy import is a load). Called for that effect, not for a return value. `loadData()`, `loadPeerModule()` |
+| `save*` | A write that persists. `saveSettings()` |
 
-Don't suffix functions with `Async` — the return type already says `Promise<T>`. The exception is a `*Async` variant that exists alongside a synchronous `*` version with the same name; rare in browser code.
+Quick test: if the caller uses the result, it's `get`; if the caller only cares that something got filled, it's `load`; if it's one raw call to an outside system, it's `fetch`.
+
+A page with filters and a table: `getCountries()` / `getStatuses()` fill the filter comboboxes (the caller puts the returned items in place); `loadData()` shows the loader, reads the filters, calls the server (`fetchOrders(filters)`, or a domain verb such as `searchOrders(filters)`), maps the rows into the state the table renders, and hides the loader. Layering runs one way: `load*` → `get*` / `search*` → `fetch*`; a `fetch*` called from business code means a layer was skipped.
+
+**Generated clients keep the database name.** Functions the code generator emits from database functions keep that function's verb in every layer (`get_users` → `GetUsers` → `getUsers()`), even though the JS one makes the transport call — see [general naming conventions](../coding-guidelines/general-naming-conventions.md). `fetch*` is for **hand-written** transport calls (a third-party API, a socket, a registry, `fetch()` to an endpoint the generator doesn't cover).
+
+**Predicates are never async.** `if (isOpen(page))` without `await` is always truthy and fails silently, so `is*` / `has*` / `can*` / `should*` stay synchronous; an async verdict is `check*` (`checkApplePlatform(page)`).
+
+Don't suffix functions with `Async` — the return type already says `Promise<T>` (the platform does the same: `fetch()`, `clipboard.readText()`, `response.json()`; Node marks the *sync* variant, `readFileSync`). The exception is a `*Async` variant that exists alongside a synchronous `*` version with the same name; rare in browser code.
 
 ## Booleans — properties vs verbs
 
@@ -115,6 +125,8 @@ Two distinct styles, used for different shapes:
 - `has*` — possession. `hasItems`, `hasPermission`
 - `can*` — capability under current state. `canSubmit`, `canEdit`
 - `should*` — policy/configuration. `shouldKeepSearchOnClose`, `shouldAutoFocus`
+
+A `should*` option may also take a list that narrows the "yes": `boolean | T[]`, where `true` means all and the list means "yes, but only these". It is still one question. `shouldFail: true` makes every clipboard call fail, `shouldFail: ['writeText']` only the async write. Don't split it into a boolean plus a second option such as `failingApis`.
 
 **Verb-style predicates** read like actions. Use as method names that compute a verdict on demand:
 
@@ -305,9 +317,9 @@ The canonical source on CSS structure, theming, BEM enforcement, and the `--base
 
 | Anti-pattern | Why | Use instead |
 |--------------|-----|-------------|
-| `usrMgr`, `btnClk` | Abbreviations, see [general rules](../coding-guidelines/general-naming-conventions.md) | `userManager`, `handleButtonClick` |
+| `usrMgr`, `btnClk` | Abbreviations, see [general rules](../coding-guidelines/general-naming-conventions.md). Accepted: names the platform itself uses (`args` for parsed command-line arguments, as in `process.argv` / `parseArgs`; `id`, `url`, `html`, `css`, `json`) | `usersManager`, `handleButtonClick` |
 | `data`, `result`, `thing` | No information | Domain-specific name |
-| `getUsersAsync()` that isn't async | Misleading | If it returns `Promise`, name it `fetchUsers()`; drop the `Async` suffix |
+| `getUsersAsync()` | The `Async` suffix repeats what the `Promise` return type already says | `getUsers()`; `fetchUsers()` only for a hand-written raw transport call (see get vs fetch vs load) |
 | `user = getUsers()` returning an array | Singular name for collection | `users = getUsers()` |
 | `MultiSelect` and `WebMultiSelect` and `MultiSelectElement` used interchangeably | Vocabulary drift | Settle on the trio: `WebMultiSelect` (logic) + `MultiSelectElement` (custom element) + `<web-multiselect>` (tag). Pick once, don't drift. |
 | Bare `options` for both config and items | Vocabulary collision | `config` for the component's settings, `options` (or `items`) for the selectable list — never both |

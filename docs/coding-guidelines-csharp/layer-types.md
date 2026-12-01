@@ -24,7 +24,7 @@ The I/O layer. One controller per subject, **plural**, matching the [general sin
 |----------|------------|------------------|
 | `/api/documents` | `DocumentsController` | `DocumentsManager` |
 | `/api/users` | `UserController` / `UsersController` | `UsersManager` |
-| `/api/email-templates` | `EmailTemplatesController` | `EmailTemplateManager` |
+| `/api/email-templates` | `EmailTemplatesController` | `EmailTemplatesManager` |
 | `/api/me` | `MeController` | `UsersManager` |
 
 Rules:
@@ -44,10 +44,10 @@ The Management layer. One manager per business subject, **plural**:
 |---------|-----------|---------|
 | `DocumentsManager` | `IDocumentsManager` | Documents |
 | `UsersManager` | `IUsersManager` | Users |
-| `TenantManager` | `ITenantManager` | Tenants |
-| `EmailTemplateManager` | *(none — no test double needed)* | Email templates |
+| `TenantsManager` | `ITenantsManager` | Tenants |
+| `EmailTemplatesManager` | *(none — no test double needed)* | Email templates |
 
-- **Give a manager an interface when it has a seam worth faking** — a controller test that stubs it, or an alternative implementation. A specialized manager with a single caller and no test double (`EmailTemplateManager`, `SendoutImportManager`) can stay concrete until that changes. This is [use only what you need](../learning-guidelines/basic-principles.md#use-only-what-you-need) applied to interfaces.
+- **Give a manager an interface when it has a seam worth faking** — a controller test that stubs it, or an alternative implementation. A specialized manager with a single caller and no test double (`EmailTemplatesManager`, `SendoutImportManager`) can stay concrete until that changes. This is [use only what you need](../learning-guidelines/basic-principles.md#use-only-what-you-need) applied to interfaces.
 - **A manager may call other managers** (`AuthManager` depends on `IUsersManager`) — orchestration across subjects is exactly its job. It must not reach into a provider's internals or bypass a provider to hit `DbContext`.
 - **Split a large manager by sub-subject, never by verb.** `Documents` growing a `Versions` concern becomes a `DocumentVersionsManager`, not a `DocumentsReadManager` / `DocumentsWriteManager` pair.
 

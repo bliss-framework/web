@@ -12,9 +12,9 @@ We assume the [official Elixir naming conventions](https://hexdocs.pm/elixir/nam
 
 | Used for | Casing | Example |
 |----------|--------|---------|
-| Filenames (modules, scripts) | `snake_case.ex` / `snake_case.exs` | `users.ex`, `locations_mapper.ex`, `auth_get_user_by_id_model.ex` |
+| Filenames (modules, scripts) | `snake_case.ex` / `snake_case.exs` | `users.ex`, `location_mappers.ex`, `auth_get_user_by_id_model.ex` |
 | Folder names | `snake_case` | `dhl_locations_factory_backend/`, `source_addresses/` |
-| Module names | `PascalCase`, dotted | `MyApp.Users`, `MyApp.SourceAddresses.SourceAddressesMapper` |
+| Module names | `PascalCase`, dotted | `MyApp.Users`, `MyApp.SourceAddresses.SourceAddressMappers` |
 | Functions and macros | `snake_case` | `search_users`, `get_my_profile_data`, `inspect_user_action` |
 | Predicates returning `boolean` | `snake_case?` (trailing `?`) | `is_active?`, `has_permission?`, `nil_or_empty?`, `sees_admin_page?` |
 | Raising variants | `snake_case!` (trailing `!`) | `fetch_env!`, `decode!` |
@@ -26,7 +26,7 @@ We assume the [official Elixir naming conventions](https://hexdocs.pm/elixir/nam
 | ETS / cache / PubSub topic strings | `snake_case` with `:` separators | `"user_preferred_language:#{user_id}"`, `"permission_changes"` |
 | Database error atoms (domain-translated) | `:snake_case_error` | `:search_locations_error`, `:ga_already_used` |
 
-A filename is the snake_case of its module name. `MyApp.Locations.LocationsMapper` lives at `lib/my_app/locations/locations_mapper.ex` — always.
+A filename is the snake_case of its module name. `MyApp.Locations.LocationMappers` lives at `lib/my_app/locations/location_mappers.ex` — always.
 
 ## Top-level namespaces
 
@@ -42,7 +42,7 @@ Two namespaces per project, no more:
 
 `Database.*`, `Models.*`, and `Helpers.*` deliberately have no app-name prefix — they are shared infrastructure and would be hoisted into a separate library on the day we extract one. Resist the urge to "make them more specific" by renaming to `MyApp.Helpers.*`; the lack of prefix is the convention.
 
-If you need a feature-specific helper that isn't generic enough for `Helpers.*`, scope it to the context: `MyApp.Locations.LocationsMapper`, `MyApp.Users.UserMappers`. Not `Helpers.LocationHelpers`.
+If you need a feature-specific helper that isn't generic enough for `Helpers.*`, scope it to the context: `MyApp.Locations.LocationMappers`, `MyApp.Users.UserMappers`. Not `Helpers.LocationHelpers`.
 
 ## Contexts — `MyApp.<Subject>`
 
@@ -61,11 +61,11 @@ A context module file has the same base name as the folder it lives in (`locatio
 ```
 lib/my_app/locations/
 ├── locations.ex                 # MyApp.Locations — the context
-├── locations_mapper.ex          # MyApp.Locations.LocationsMapper
+├── location_mappers.ex          # MyApp.Locations.LocationMappers
 ├── clusters.ex                  # MyApp.Locations.Clusters — sub-subject
-├── clusters_mapper.ex
+├── cluster_mappers.ex
 ├── clusters_locations.ex        # MyApp.Locations.ClustersLocations — composite
-└── clusters_locations_mapper.ex
+└── cluster_location_mappers.ex
 ```
 
 ### When a subject grows a sub-subject
@@ -422,7 +422,7 @@ Don't rename or wrap a generated function just because you don't like its name. 
 | Bare `GenServer.start_link` outside the supervision tree | Orphan processes, no restart | Add it as a child of `MyApp.Application` (or a nested supervisor) |
 | One shared `Phoenix.PubSub` for everything | Topic collisions across domains | One PubSub per domain (`MyApp.PubSub`, `Notifications.PubSub`, ...) |
 | Hand-editing `Database.DbContext` / `Database.Models.*` | Lost on next regeneration | Fix the SQL function and regenerate |
-| `MyApp.Helpers.LocationHelpers` for feature-specific code | `Helpers.*` is for generic utilities | `MyApp.Locations.LocationsMapper` or a private function in the context |
+| `MyApp.Helpers.LocationHelpers` for feature-specific code | `Helpers.*` is for generic utilities | `MyApp.Locations.LocationMappers` or a private function in the context |
 | `MyAppWeb` modules calling other `MyAppWeb` modules across feature boundaries | Web layer becomes its own dependency graph | Move shared logic into `MyApp.*` (Management) or `MyAppWeb.*Helpers` (Side) |
 | `@SCREAMING_SNAKE` module attributes | Not the Elixir convention | `@snake_case` |
 | Action name not matching the route verb | Reader has to cross-reference router and controller | `def export_global_addresses` for `get "/export/global-addresses"` |
@@ -441,7 +441,7 @@ The shape every context function follows:
 defmodule MyApp.Locations do
   @moduledoc "Context for making basic CRUD operations for Locations entries"
 
-  alias MyApp.Locations.LocationsMapper
+  alias MyApp.Locations.LocationMappers
   alias Models.UserContext
   alias Database.DbContext
 

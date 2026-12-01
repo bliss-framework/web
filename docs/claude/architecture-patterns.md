@@ -87,11 +87,11 @@ graph TB
 ```typescript
 // Example: API Controller
 export class UserController {
-    constructor(private userManager: UserManager) {}
+    constructor(private usersManager: UsersManager) {}
 
     async getUser(req: Request, res: Response) {
         const { id } = this.validateGetUserRequest(req);
-        const result = await this.userManager.getUserById(id);
+        const result = await this.usersManager.getUserById(id);
 
         if (!result.success) {
             return res.status(404).json({ error: result.error });
@@ -124,9 +124,9 @@ export class UserController {
 
 ```typescript
 // Example: User Manager
-export class UserManager {
+export class UsersManager {
     constructor(
-        private userProvider: UserProvider,
+        private usersProvider: UsersProvider,
         private emailProvider: EmailProvider,
         private auditProvider: AuditProvider
     ) {}
@@ -140,7 +140,7 @@ export class UserManager {
             }
 
             // Coordinate multiple providers
-            const user = await this.userProvider.createUser(userData);
+            const user = await this.usersProvider.createUser(userData);
             await this.emailProvider.sendWelcomeEmail(user.email);
             await this.auditProvider.logUserCreation(user.id);
 
@@ -162,7 +162,7 @@ export class UserManager {
 
 ```typescript
 // Example: Database Provider
-export class UserProvider {
+export class UsersProvider {
     constructor(private db: Database) {}
 
     async getUserById(id: string): Promise<User | null> {
@@ -212,7 +212,7 @@ export interface User {
 }
 
 // Mappers
-export class UserMapper {
+export class UserMappers {
     static toDto(user: User): UserDto {
         return {
             id: user.id,
@@ -223,7 +223,7 @@ export class UserMapper {
 }
 
 // Helpers
-export class DateHelper {
+export class DateHelpers {
     static formatDate(date: Date): string {
         return date.toISOString().split('T')[0];
     }
@@ -241,24 +241,24 @@ export const USER_CONSTANTS = {
 ### Rule 1: Management Layer Only When Adds Value
 ```typescript
 // ❌ WRONG: Manager just wrapping single provider
-export class UserManager {
+export class UsersManager {
     async getUserById(id: string): Promise<Result<User>> {
-        return this.userProvider.getUserById(id); // No value added!
+        return this.usersProvider.getUserById(id); // No value added!
     }
 }
 
 // ✅ CORRECT: IO calls provider directly
 export class UserController {
     async getUser(req: Request, res: Response) {
-        const user = await this.userProvider.getUserById(req.params.id);
+        const user = await this.usersProvider.getUserById(req.params.id);
         res.json(user);
     }
 }
 
 // ✅ CORRECT: Manager when coordinating multiple providers
-export class UserManager {
+export class UsersManager {
     async createUser(userData: CreateUserRequest): Promise<Result<User>> {
-        const user = await this.userProvider.createUser(userData);
+        const user = await this.usersProvider.createUser(userData);
         await this.emailProvider.sendWelcomeEmail(user.email);
         await this.auditProvider.logUserCreation(user.id);
         return { success: true, data: user };
@@ -269,24 +269,24 @@ export class UserManager {
 ### Rule 2: No Provider-to-Provider Communication
 ```typescript
 // ❌ WRONG: Providers calling each other
-export class UserProvider {
-    constructor(private orderProvider: OrderProvider) {} // NO!
+export class UsersProvider {
+    constructor(private ordersProvider: OrdersProvider) {} // NO!
 
     async deleteUser(id: string) {
-        await this.orderProvider.deleteUserOrders(id); // NO!
+        await this.ordersProvider.deleteUserOrders(id); // NO!
     }
 }
 
 // ✅ CORRECT: Manager orchestrates
-export class UserManager {
+export class UsersManager {
     constructor(
-        private userProvider: UserProvider,
-        private orderProvider: OrderProvider
+        private usersProvider: UsersProvider,
+        private ordersProvider: OrdersProvider
     ) {}
 
     async deleteUser(id: string) {
-        await this.orderProvider.deleteUserOrders(id);
-        await this.userProvider.deleteUser(id);
+        await this.ordersProvider.deleteUserOrders(id);
+        await this.usersProvider.deleteUser(id);
     }
 }
 ```
@@ -297,7 +297,7 @@ Following Erlang's philosophy - fail fast and loud:
 
 ```typescript
 // ✅ CORRECT: Trust input from upper layers
-export class UserProvider {
+export class UsersProvider {
     async createUser(userData: CreateUserData): Promise<User> {
         // No re-validation - trust management layer validated
         const result = await this.db.query(
@@ -309,7 +309,7 @@ export class UserProvider {
 }
 
 // ❌ WRONG: Re-validating already validated data
-export class UserProvider {
+export class UsersProvider {
     async createUser(userData: CreateUserData): Promise<User> {
         // Unnecessary - already validated in upper layer!
         if (!userData.email || !isValidEmail(userData.email)) {
@@ -355,7 +355,7 @@ async getUserById(id: string): Promise<User | null> {
 ### Rule 5: Error Handling at Layer Boundaries
 ```typescript
 // Providers: Return null/throw specific errors
-export class UserProvider {
+export class UsersProvider {
     async getUserById(id: string): Promise<User | null> {
         try {
             const row = await this.db.query(/* ... */);
@@ -367,10 +367,10 @@ export class UserProvider {
 }
 
 // Managers: Return Result objects
-export class UserManager {
+export class UsersManager {
     async getUserById(id: string): Promise<Result<User>> {
         try {
-            const user = await this.userProvider.getUserById(id);
+            const user = await this.usersProvider.getUserById(id);
             return user
                 ? { success: true, data: user }
                 : { success: false, error: 'User not found' };
@@ -383,7 +383,7 @@ export class UserManager {
 // IO Layer: Convert to HTTP responses
 export class UserController {
     async getUser(req: Request, res: Response) {
-        const result = await this.userManager.getUserById(req.params.id);
+        const result = await this.usersManager.getUserById(req.params.id);
 
         if (!result.success) {
             return res.status(404).json({ error: result.error });
@@ -405,7 +405,7 @@ export interface Result<T> {
 }
 
 // Usage
-const result = await userManager.createUser(userData);
+const result = await usersManager.createUser(userData);
 if (result.success) {
     // Handle success
     console.log(result.data);
@@ -417,18 +417,18 @@ if (result.success) {
 
 ### Repository Pattern (for Providers)
 ```typescript
-export interface UserProvider {
+export interface UsersProvider {
     getUserById(id: string): Promise<User | null>;
     createUser(userData: CreateUserData): Promise<User>;
     updateUser(id: string, changes: Partial<User>): Promise<User>;
     deleteUser(id: string): Promise<void>;
 }
 
-export class DatabaseUserProvider implements UserProvider {
+export class DatabaseUsersProvider implements UsersProvider {
     // Implementation
 }
 
-export class MockUserProvider implements UserProvider {
+export class MockUsersProvider implements UsersProvider {
     // Test implementation
 }
 ```
@@ -436,12 +436,12 @@ export class MockUserProvider implements UserProvider {
 ### Factory Pattern (for Complex Creation)
 ```typescript
 export class ServiceFactory {
-    static createUserService(config: Config): UserManager {
-        const userProvider = new DatabaseUserProvider(config.database);
+    static createUsersManager(config: Config): UsersManager {
+        const usersProvider = new DatabaseUsersProvider(config.database);
         const emailProvider = new EmailProvider(config.email);
         const auditProvider = new AuditProvider(config.audit);
 
-        return new UserManager(userProvider, emailProvider, auditProvider);
+        return new UsersManager(usersProvider, emailProvider, auditProvider);
     }
 }
 ```
@@ -458,28 +458,28 @@ src/
 │   ├── users/                  # User feature - all layers together
 │   │   ├── user-controller.ts  # IO Layer
 │   │   ├── user-routes.ts      # IO Layer
-│   │   ├── user-manager.ts     # Management Layer (if needed)
-│   │   ├── user-provider.ts    # Provider Layer
+│   │   ├── users-manager.ts     # Management Layer (if needed)
+│   │   ├── users-provider.ts    # Provider Layer
 │   │   ├── user-model.ts       # Domain model (if needed)
 │   │   ├── user-types.ts       # TypeScript types
 │   │   └── user.test.ts        # Tests
 │   │
 │   ├── orders/                 # Order feature
 │   │   ├── order-controller.ts
-│   │   ├── order-manager.ts    # Complex logic needs manager
-│   │   ├── order-provider.ts
+│   │   ├── orders-manager.ts    # Complex logic needs manager
+│   │   ├── orders-provider.ts
 │   │   ├── order-model.ts
 │   │   └── order.test.ts
 │   │
 │   ├── payments/               # Payment feature
 │   │   ├── payment-controller.ts
-│   │   ├── payment-provider.ts # Simple CRUD, no manager needed
+│   │   ├── payments-provider.ts # Simple CRUD, no manager needed
 │   │   ├── payment-types.ts
 │   │   └── payment.test.ts
 │   │
 │   └── notifications/          # Notification feature
 │       ├── notification-controller.ts
-│       ├── notification-manager.ts
+│       ├── notifications-manager.ts
 │       ├── email-provider.ts
 │       └── sms-provider.ts
 │
@@ -540,8 +540,8 @@ ProjectName/
 ├── Features/           # Domain features
 │   ├── Users/
 │   │   ├── UsersController.cs
-│   │   ├── UserManager.cs
-│   │   └── UserProvider.cs
+│   │   ├── UsersManager.cs
+│   │   └── UsersProvider.cs
 │   └── Orders/
 ├── Shared/             # Shared code
 │   ├── Authentication/
@@ -557,11 +557,11 @@ src/
 ├── features/
 │   ├── users/
 │   │   ├── user-controller.ts
-│   │   ├── user-provider.ts
+│   │   ├── users-provider.ts
 │   │   └── user.test.ts        # Tests with feature
 │   └── orders/
 │       ├── order-controller.ts
-│       ├── order-manager.ts
+│       ├── orders-manager.ts
 │       └── order.test.ts       # Tests with feature
 tests/                          # Only for E2E/integration
 ├── integration/
@@ -571,18 +571,18 @@ tests/                          # Only for E2E/integration
 ### Testing Each Layer
 ```typescript
 // Provider tests (unit)
-describe('UserProvider', () => {
+describe('UsersProvider', () => {
     it('should return user when exists', async () => {
-        const provider = new UserProvider(mockDatabase);
+        const provider = new UsersProvider(mockDatabase);
         const user = await provider.getUserById('123');
         expect(user).toEqual(expectedUser);
     });
 });
 
 // Manager tests (unit with mocked providers)
-describe('UserManager', () => {
+describe('UsersManager', () => {
     it('should create user and send email', async () => {
-        const manager = new UserManager(mockUserProvider, mockEmailProvider);
+        const manager = new UsersManager(mockUsersProvider, mockEmailProvider);
         const result = await manager.createUser(userData);
         expect(result.success).toBe(true);
         expect(mockEmailProvider.sendWelcomeEmail).toHaveBeenCalled();
@@ -617,8 +617,8 @@ describe('UserController', () => {
 // ✅ Good: Parallel execution when possible
 async function getUserWithOrders(userId: string) {
     const [user, orders] = await Promise.all([
-        userProvider.getUserById(userId),
-        orderProvider.getOrdersByUserId(userId)
+        usersProvider.getUserById(userId),
+        ordersProvider.getOrdersByUserId(userId)
     ]);
 
     return { user, orders };
@@ -626,8 +626,8 @@ async function getUserWithOrders(userId: string) {
 
 // ❌ Bad: Sequential when parallel is possible
 async function getUserWithOrders(userId: string) {
-    const user = await userProvider.getUserById(userId);
-    const orders = await orderProvider.getOrdersByUserId(userId);
+    const user = await usersProvider.getUserById(userId);
+    const orders = await ordersProvider.getOrdersByUserId(userId);
 
     return { user, orders };
 }
