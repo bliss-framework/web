@@ -8,7 +8,7 @@ This is the Bliss Framework documentation website - a programming methodology an
 
 The Bliss Framework provides:
 - Programming guidelines and best practices
-- Coding conventions for multiple languages (C#, Elixir, PostgreSQL, Svelte)
+- Coding conventions for multiple languages (C#, Elixir, PostgreSQL, Svelte, JavaScript, Python, PowerShell)
 - Architecture patterns based on three-layer application design
 - Learning guidelines for developers
 
@@ -50,7 +50,7 @@ The documentation follows a hierarchical structure defined in `mkdocs.yml`:
 2. **Learning Guidelines** (`docs/learning-guidelines/`) - Basic programming principles and vocabulary
 3. **Analysis Guidelines** (`docs/analysis-guidelines/`) - How to analyze problems and solutions
 4. **Coding Guidelines** (`docs/coding-guidelines/`) - General coding practices and application architecture
-5. **Language-Specific Guidelines** - Separate folders for C#, Elixir, PostgreSQL, and Svelte
+5. **Language-Specific Guidelines** - Separate folders for C#, Elixir, PostgreSQL, Svelte, JavaScript, Python and PowerShell
 
 ### Three-Layer Application Architecture
 The framework promotes a three-layer architecture pattern:

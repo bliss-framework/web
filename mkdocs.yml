@@ -74,6 +74,14 @@ nav:
     - coding-guidelines-javascript/index.md
     - Naming conventions: coding-guidelines-javascript/naming-conventions.md
 
+  - Python guidelines:
+    - coding-guidelines-python/index.md
+    - Naming conventions: coding-guidelines-python/naming-conventions.md
+
+  - PowerShell guidelines:
+    - coding-guidelines-powershell/index.md
+    - Naming conventions: coding-guidelines-powershell/naming-conventions.md
+
   - Claude Code:
     - claude/index.md
     - Initialize: claude/init.md

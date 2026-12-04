@@ -112,5 +112,7 @@ There are language/framework specific naming conventions for every language/fram
 - [__PostgreSQL__](../coding-guidelines-postgres/naming-conventions.md)
 - [__Svelte.dev__](../coding-guidelines-svelte/naming-conventions.md)
 - [__JavaScript / web-components__](../coding-guidelines-javascript/naming-conventions.md)
+- [__Python__](../coding-guidelines-python/naming-conventions.md)
+- [__PowerShell__](../coding-guidelines-powershell/naming-conventions.md)
 
 </div>
